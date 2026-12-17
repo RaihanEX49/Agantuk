@@ -244,39 +244,39 @@ class VideoProcessor:
     def _check_alerts(
         self, detections: List[Dict[str, Any]], frame: np.ndarray
     ):
-        """Check for suspicious activity and trigger alerts."""
-        # Check if any detection has suspicious activity
-        for det in detections:
-            result = self._analyze_detection_suspicion(det)
+        """Check for person detections and trigger alerts with snapshots."""
+        if not detections:
+            return
 
-            if result["is_suspicious"]:
-                current_time = time.time()
-                if current_time - self.last_alert_time > self.alert_cooldown:
+        current_time = time.time()
+        if current_time - self.last_alert_time <= self.alert_cooldown:
+            return
 
-                    # Save snapshot for Telegram
-                    snapshot_path = self._save_snapshot(frame, det)
+        # Save snapshot for the first detected person
+        det = detections[0]
+        snapshot_path = self._save_snapshot(frame, det)
 
-                    # Create alert
-                    alert = get_alert_system().create_alert(
-                        event_type=result["event_type"],
-                        severity=result["severity"],
-                        description=result["description"],
-                        metadata={
-                            "bbox": det.get("bbox"),
-                            "confidence": det.get("confidence"),
-                            "class_name": result["class_name"],
-                            "snapshot_path": snapshot_path,
-                        },
-                    )
+        # Create alert for person detection
+        alert = get_alert_system().create_alert(
+            event_type="person_detected",
+            severity="warning",
+            description=f"Person detected with confidence {det.get('confidence', 0):.2f}",
+            metadata={
+                "bbox": det.get("bbox"),
+                "confidence": det.get("confidence"),
+                "class_name": "person",
+                "snapshot_path": snapshot_path,
+            },
+        )
 
-                    # Send alert
-                    get_alert_system().send(alert)
-                    self.last_alert_time = current_time
-                    self.alert_count += 1
+        # Send alert
+        get_alert_system().send(alert)
+        self.last_alert_time = current_time
+        self.alert_count += 1
 
-                    # Start recording if enabled
-                    if self.record_on_alert:
-                        self._start_recording()
+        # Start recording if enabled
+        if self.record_on_alert:
+            self._start_recording()
 
     def _analyze_detection_suspicion(
         self, det: Dict[str, Any]
