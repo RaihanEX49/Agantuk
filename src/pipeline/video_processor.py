@@ -1,5 +1,6 @@
 """Real-time video processing pipeline for intruder detection."""
 
+import argparse
 import asyncio
 import time
 import os
@@ -474,4 +475,14 @@ def process_video(source: Optional[int] = None):
 
 
 if __name__ == "__main__":
-    process_video()
+    parser = argparse.ArgumentParser(description="AI Intruder Detector")
+    parser.add_argument(
+        "--source",
+        default=None,
+        help="Video source: 0 for webcam, or path to video file",
+    )
+    args = parser.parse_args()
+    source = args.source
+    if source is not None and str(source).isdigit():
+        source = int(source)
+    process_video(source=source)
